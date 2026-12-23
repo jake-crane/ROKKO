@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/terrain.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_normal.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_orm.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/cobble_albedo.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/cobble_normal.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/cobble_orm.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_albedo.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_normal.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_orm.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="11"]
+
+[resource]
+resource_name = "terrain"
+shader = ExtResource("1")
+shader_parameter/ground_a = ExtResource("2")
+shader_parameter/ground_n = ExtResource("3")
+shader_parameter/ground_o = ExtResource("4")
+shader_parameter/cobble_a = ExtResource("5")
+shader_parameter/cobble_n = ExtResource("6")
+shader_parameter/cobble_o = ExtResource("7")
+shader_parameter/rock_a = ExtResource("8")
+shader_parameter/rock_n = ExtResource("9")
+shader_parameter/rock_o = ExtResource("10")
+shader_parameter/noise_tex = ExtResource("11")

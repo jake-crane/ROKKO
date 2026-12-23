@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/coming_soon.gd" id="1_ukpp3"]
+[ext_resource type="Material" path="res://materials/sky.tres" id="2_dke8e"]
+[ext_resource type="PackedScene" path="res://assets/models/isle.glb" id="3_85tyn"]
+[ext_resource type="PackedScene" path="res://scenes/portal.tscn" id="4_m1wmd"]
+[ext_resource type="Script" path="res://scripts/portal.gd" id="5_k6mqr"]
+[ext_resource type="PackedScene" path="res://assets/models/statue_shield.glb" id="6_gtwxy"]
+[ext_resource type="PackedScene" path="res://assets/models/statue_roar.glb" id="7_4atw2"]
+[ext_resource type="PackedScene" path="res://assets/models/pillar_broken.glb" id="8_y2wio"]
+[ext_resource type="PackedScene" path="res://assets/models/tree_c.glb" id="9_r0gan"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="10_s6eil"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="11_cu64f"]
+
+[sub_resource type="Sky" id="Sky_hxfxb"]
+sky_material = ExtResource("2_dke8e")
+process_mode = 2
+radiance_size = 2
+
+[sub_resource type="Environment" id="Environment_pb5ti"]
+background_mode = 2
+sky = SubResource("Sky_hxfxb")
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.5, 0.74, 1)
+ambient_light_sky_contribution = 0.3
+ambient_light_energy = 0.55
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.3
+ssr_enabled = true
+ssr_max_steps = 32
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 2.2
+ssil_enabled = true
+ssil_intensity = 0.8
+sdfgi_enabled = true
+sdfgi_use_occlusion = true
+sdfgi_bounce_feedback = 0.4
+sdfgi_min_cell_size = 0.4
+sdfgi_energy = 1.7
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.04
+glow_blend_mode = 0
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_light_color = Color(0.055, 0.095, 0.135, 1)
+fog_light_energy = 0.75
+fog_density = 0.0028
+fog_aerial_perspective = 0.3
+fog_sky_affect = 0.0
+fog_height = -7.0
+fog_height_density = 0.11
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0055
+volumetric_fog_albedo = Color(0.62, 0.74, 0.86, 1)
+volumetric_fog_emission = Color(0.05, 0.09, 0.13, 1)
+volumetric_fog_emission_energy = 0.12
+volumetric_fog_anisotropy = 0.35
+volumetric_fog_length = 90.0
+volumetric_fog_ambient_inject = 0.12
+adjustment_enabled = true
+adjustment_contrast = 1.14
+adjustment_saturation = 1.08
+
+[node name="ComingSoon" type="Node3D" unique_id=873064516]
+script = ExtResource("1_ukpp3")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=370075717]
+environment = SubResource("Environment_pb5ti")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="." unique_id=1814891124]
+transform = Transform3D(-0.8715756, -0.20399101, 0.44580686, 0, 0.9093252, 0.41608638, -0.49026123, 0.36265072, -0.79254556, 0, 0, 0)
+light_color = Color(0.66, 0.79, 1, 1)
+light_energy = 1.485
+light_volumetric_fog_energy = 1.25
+light_angular_distance = 0.6
+shadow_enabled = true
+shadow_blur = 1.4
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 110.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="." unique_id=2065787818]
+transform = Transform3D(0.91615736, 0.19916849, -0.3478328, 0, 0.86780554, 0.496904, 0.40081885, -0.45524225, 0.7950464, 0, 0, 0)
+light_color = Color(0.4, 0.55, 0.72, 1)
+light_energy = 0.528
+light_volumetric_fog_energy = 0.0
+light_specular = 0.1
+sky_mode = 1
+
+[node name="Ambience" type="AudioStreamPlayer" parent="." unique_id=1877424755]
+volume_db = -9.0
+
+[node name="isle" type="Node3D" parent="." unique_id=1327952445 instance=ExtResource("3_85tyn")]
+
+[node name="Portal" type="Node3D" parent="." unique_id=1457743347 groups=["portals"] instance=ExtResource("4_m1wmd")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.1, 7.5)
+script = ExtResource("5_k6mqr")
+id = &"home"
+level_name = "Return home"
+destination = "res://scenes/home_world.tscn"
+
+[node name="statue_shield" type="Node3D" parent="." unique_id=683327338 instance=ExtResource("6_gtwxy")]
+transform = Transform3D(0.81915206, 0, 0.57357645, 0, 1, 0, -0.57357645, 0, 0.81915206, -6, -0.1, -3.5)
+
+[node name="statue_roar" type="Node3D" parent="." unique_id=1463863243 instance=ExtResource("7_4atw2")]
+transform = Transform3D(0.76604444, 0, -0.6427876, 0, 1, 0, 0.6427876, 0, 0.76604444, 6.2, -0.1, -2.5)
+
+[node name="pillar_broken" type="Node3D" parent="." unique_id=440035956 instance=ExtResource("8_y2wio")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -4.5, -0.1, 3)
+
+[node name="tree_c" type="Node3D" parent="." unique_id=1626167788 instance=ExtResource("9_r0gan")]
+transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, 5.5, 0, 4)
+
+[node name="Sign" type="Label3D" parent="." unique_id=356780172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -8.5)
+pixel_size = 0.006
+text = "Coming soon"
+font_size = 170
+outline_size = 34
+
+[node name="SignLight" type="OmniLight3D" parent="." unique_id=1701060116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -4)
+light_color = Color(0.6, 0.8, 1, 1)
+light_energy = 2.0
+distance_fade_enabled = true
+distance_fade_begin = 55.0
+distance_fade_length = 15.0
+omni_range = 12.0
+omni_attenuation = 1.3
+
+[node name="Start" type="Marker3D" parent="." unique_id=2009410304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.4)
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=520609034 instance=ExtResource("10_s6eil")]
+collision_layer = 2
+collision_mask = 5
+floor_constant_speed = true
+floor_max_angle = 0.9075712
+floor_snap_length = 0.45
+script = ExtResource("11_cu64f")

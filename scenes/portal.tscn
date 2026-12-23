@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/portal.gd" id="1_1ffj6"]
+[ext_resource type="PackedScene" path="res://assets/models/portal.glb" id="2_jr6l0"]
+
+[sub_resource type="Gradient" id="Gradient_d4jfq"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_dyed0"]
+gradient = SubResource("Gradient_d4jfq")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ckw30"]
+emission_shape = 3
+emission_box_extents = Vector3(1.6, 2.1, 0.1)
+direction = Vector3(0, 0.3, 1)
+spread = 30.0
+initial_velocity_min = 0.3
+initial_velocity_max = 1.3
+gravity = Vector3(0, 0, 0)
+color = Color(0.5, 3, 1.5, 1)
+color_ramp = SubResource("GradientTexture1D_dyed0")
+
+[sub_resource type="Gradient" id="Gradient_4pvrx"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_i0ytf"]
+gradient = SubResource("Gradient_4pvrx")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frqps"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_i0ytf")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_5yude"]
+material = SubResource("StandardMaterial3D_frqps")
+size = Vector2(0.12, 0.12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e5sgc"]
+size = Vector3(3, 4, 0.5)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_11dha"]
+radius = 7.5
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hay7w"]
+size = Vector3(4.6, 6, 0.2)
+
+[node name="Portal" type="Node3D" unique_id=1457743347 groups=["portals"]]
+script = ExtResource("1_1ffj6")
+
+[node name="portal" type="Node3D" parent="." unique_id=1837283991 instance=ExtResource("2_jr6l0")]
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=870154229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 1.4)
+light_color = Color(0.16, 1, 0.5, 1)
+light_energy = 3.4
+light_volumetric_fog_energy = 2.2
+distance_fade_enabled = true
+distance_fade_begin = 55.0
+distance_fade_length = 15.0
+omni_range = 13.0
+omni_attenuation = 1.3
+
+[node name="Motes" type="GPUParticles3D" parent="." unique_id=316661682]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0.2)
+cast_shadow = 0
+amount = 36
+lifetime = 2.6
+fixed_fps = 0
+process_material = SubResource("ParticleProcessMaterial_ckw30")
+draw_pass_1 = SubResource("QuadMesh_5yude")
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="." unique_id=1949376425]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+volume_db = -5.0
+unit_size = 4.0
+max_distance = 26.0
+
+[node name="Enter" type="Area3D" parent="." unique_id=388211552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+collision_layer = 8
+collision_mask = 2
+monitorable = false
+
+[node name="@CollisionShape3D@2" type="CollisionShape3D" parent="Enter" unique_id=1014206561]
+shape = SubResource("BoxShape3D_e5sgc")
+
+[node name="Near" type="Area3D" parent="." unique_id=2111040225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 3)
+collision_layer = 8
+collision_mask = 2
+monitorable = false
+
+[node name="@CollisionShape3D@3" type="CollisionShape3D" parent="Near" unique_id=1624318868]
+shape = SubResource("SphereShape3D_11dha")
+
+[node name="CameraBlocker" type="StaticBody3D" parent="." unique_id=1067863425]
+collision_layer = 16
+collision_mask = 0
+
+[node name="@CollisionShape3D@4" type="CollisionShape3D" parent="CameraBlocker" unique_id=386405383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0.35)
+shape = SubResource("BoxShape3D_hay7w")
+
+[node name="Exit" type="Marker3D" parent="." unique_id=263829312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 5.8)

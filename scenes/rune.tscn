@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rune.gd" id="1_ou4tv"]
+[ext_resource type="PackedScene" path="res://assets/models/rune.glb" id="2_ti5gc"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bbh5w"]
+radius = 0.95
+
+[sub_resource type="Gradient" id="Gradient_fheat"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_f8myq"]
+gradient = SubResource("Gradient_fheat")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_q8g0s"]
+emission_shape = 1
+emission_sphere_radius = 0.6
+direction = Vector3(0, 1, 0)
+spread = 25.0
+initial_velocity_min = 0.3
+initial_velocity_max = 0.9
+gravity = Vector3(0, 0, 0)
+color = Color(0.4, 2.6, 1.3, 1)
+color_ramp = SubResource("GradientTexture1D_f8myq")
+
+[sub_resource type="Gradient" id="Gradient_hdpge"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pnajo"]
+gradient = SubResource("Gradient_hdpge")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chy5p"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_pnajo")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_18gx6"]
+material = SubResource("StandardMaterial3D_chy5p")
+size = Vector2(0.1, 0.1)
+
+[sub_resource type="Gradient" id="Gradient_0gpa1"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_hy2oy"]
+gradient = SubResource("Gradient_0gpa1")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_cb8jj"]
+spread = 180.0
+initial_velocity_min = 2.0
+initial_velocity_max = 6.0
+gravity = Vector3(0, 0, 0)
+damping_min = 5.0
+damping_max = 7.0
+color = Color(0.5, 3.2, 1.6, 1)
+color_ramp = SubResource("GradientTexture1D_hy2oy")
+
+[sub_resource type="Gradient" id="Gradient_428rj"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_70r1l"]
+gradient = SubResource("Gradient_428rj")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ajhng"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_70r1l")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_ea5ne"]
+material = SubResource("StandardMaterial3D_ajhng")
+size = Vector2(0.16, 0.16)
+
+[node name="Rune" type="Area3D" unique_id=1218675504]
+collision_layer = 8
+collision_mask = 2
+script = ExtResource("1_ou4tv")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1040309939]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("SphereShape3D_bbh5w")
+
+[node name="Spin" type="Node3D" parent="." unique_id=649766135]
+
+[node name="rune" type="Node3D" parent="Spin" unique_id=1370311861 instance=ExtResource("2_ti5gc")]
+transform = Transform3D(1.15, 0, 0, 0, 1.1388083, -0.16004907, 0, 0.16004907, 1.1388083, 0, 0, 0)
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=1132124350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+light_color = Color(0.16, 1, 0.5, 1)
+light_energy = 1.7
+light_volumetric_fog_energy = 2.0
+distance_fade_enabled = true
+distance_fade_begin = 55.0
+distance_fade_length = 15.0
+omni_range = 6.0
+omni_attenuation = 1.3
+
+[node name="Motes" type="GPUParticles3D" parent="." unique_id=1430280658]
+cast_shadow = 0
+amount = 14
+lifetime = 1.8
+fixed_fps = 0
+process_material = SubResource("ParticleProcessMaterial_q8g0s")
+draw_pass_1 = SubResource("QuadMesh_18gx6")
+
+[node name="Burst" type="GPUParticles3D" parent="." unique_id=1769347552]
+cast_shadow = 0
+emitting = false
+amount = 40
+lifetime = 0.9
+one_shot = true
+explosiveness = 1.0
+fixed_fps = 0
+process_material = SubResource("ParticleProcessMaterial_cb8jj")
+draw_pass_1 = SubResource("QuadMesh_ea5ne")

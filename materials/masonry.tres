@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/stone.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/masonry_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/masonry_normal.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/masonry_orm.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="5"]
+
+[resource]
+resource_name = "masonry"
+shader = ExtResource("1")
+shader_parameter/albedo_tex = ExtResource("2")
+shader_parameter/normal_tex = ExtResource("3")
+shader_parameter/orm_tex = ExtResource("4")
+shader_parameter/noise_tex = ExtResource("5")
+shader_parameter/tile = 0.30
+shader_parameter/normal_strength = 1.0
+shader_parameter/moss = 0.55
+shader_parameter/damp = 0.45
+shader_parameter/tint = Color(0.92, 0.94, 1.0, 1)
+shader_parameter/moss_color = Color(0.30, 0.38, 0.24, 1)

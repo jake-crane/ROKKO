@@ -1,0 +1,223 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_dqkch"]
+[ext_resource type="PackedScene" path="res://assets/models/rokko.glb" id="2_qlg0r"]
+[ext_resource type="Material" path="res://materials/beam.tres" id="3_tuyoq"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="4_fjrip"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_smehm"]
+radius = 0.42
+height = 1.1
+
+[sub_resource type="Gradient" id="Gradient_ur7pv"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_y4r1p"]
+gradient = SubResource("Gradient_ur7pv")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_d2wvv"]
+initial_velocity_max = 0.2
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+color = Color(0.25, 0.62, 0.48, 0.35)
+color_ramp = SubResource("GradientTexture1D_y4r1p")
+
+[sub_resource type="Gradient" id="Gradient_3v2ag"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_jej6c"]
+gradient = SubResource("Gradient_3v2ag")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f1ej7"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_jej6c")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_oprun"]
+material = SubResource("StandardMaterial3D_f1ej7")
+size = Vector2(0.1, 0.1)
+
+[sub_resource type="Gradient" id="Gradient_a8ls1"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_qfm1y"]
+gradient = SubResource("Gradient_a8ls1")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_fulsm"]
+initial_velocity_max = 0.2
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+color = Color(0.25, 0.62, 0.48, 0.35)
+color_ramp = SubResource("GradientTexture1D_qfm1y")
+
+[sub_resource type="Gradient" id="Gradient_4r5pv"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_60mlk"]
+gradient = SubResource("Gradient_4r5pv")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i4ail"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_60mlk")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_a38lo"]
+material = SubResource("StandardMaterial3D_i4ail")
+size = Vector2(0.1, 0.1)
+
+[sub_resource type="Gradient" id="Gradient_4ni07"]
+offsets = PackedFloat32Array(0, 0.2, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_l71n6"]
+gradient = SubResource("Gradient_4ni07")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ke2ow"]
+direction = Vector3(0, 0.25, 0)
+spread = 90.0
+flatness = 0.8
+initial_velocity_min = 1.0
+initial_velocity_max = 2.6
+gravity = Vector3(0, 0, 0)
+damping_min = 3.0
+damping_max = 4.0
+color = Color(0.2, 0.23, 0.27, 0.28)
+color_ramp = SubResource("GradientTexture1D_l71n6")
+
+[sub_resource type="Gradient" id="Gradient_ujl30"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_31cv2"]
+gradient = SubResource("Gradient_ujl30")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pf23h"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_31cv2")
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="QuadMesh_dt7fs"]
+material = SubResource("StandardMaterial3D_pf23h")
+size = Vector2(0.7, 0.7)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wqfne"]
+material = ExtResource("3_tuyoq")
+top_radius = 1.0
+bottom_radius = 1.0
+height = 0.35
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_wnwbv"]
+radius = 0.28
+
+[node name="Player" type="CharacterBody3D" unique_id=520609034]
+collision_layer = 2
+collision_mask = 5
+floor_constant_speed = true
+floor_max_angle = 0.9075712
+floor_snap_length = 0.45
+script = ExtResource("1_dqkch")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=214209198]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("CapsuleShape3D_smehm")
+
+[node name="Visual" type="Node3D" parent="." unique_id=1599335008]
+
+[node name="Model" type="Node3D" parent="Visual" unique_id=1490523139 instance=ExtResource("2_qlg0r")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="TrailL" type="GPUParticles3D" parent="Visual" unique_id=844891519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 1, 0.25)
+cast_shadow = 0
+emitting = false
+amount = 110
+lifetime = 0.5
+fixed_fps = 0
+process_material = SubResource("ParticleProcessMaterial_d2wvv")
+draw_pass_1 = SubResource("QuadMesh_oprun")
+
+[node name="TrailR" type="GPUParticles3D" parent="Visual" unique_id=1809425993]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 1, 0.25)
+cast_shadow = 0
+emitting = false
+amount = 110
+lifetime = 0.5
+fixed_fps = 0
+process_material = SubResource("ParticleProcessMaterial_fulsm")
+draw_pass_1 = SubResource("QuadMesh_a38lo")
+
+[node name="Dust" type="GPUParticles3D" parent="." unique_id=1765754900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+cast_shadow = 0
+emitting = false
+amount = 18
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.95
+fixed_fps = 0
+process_material = SubResource("ParticleProcessMaterial_ke2ow")
+draw_pass_1 = SubResource("QuadMesh_dt7fs")
+
+[node name="ShockRing" type="MeshInstance3D" parent="." unique_id=1441575310]
+top_level = true
+visible = false
+cast_shadow = 0
+instance_shader_parameters/band = 1.0
+mesh = SubResource("CylinderMesh_wqfne")
+
+[node name="Fill" type="OmniLight3D" parent="." unique_id=1639236543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0.6)
+light_color = Color(0.62, 0.78, 1, 1)
+light_energy = 0.8
+light_volumetric_fog_energy = 0.0
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_begin = 55.0
+distance_fade_length = 15.0
+omni_range = 6.0
+omni_attenuation = 1.3
+
+[node name="GlideAudio" type="AudioStreamPlayer" parent="." unique_id=1412319536]
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1983868168]
+physics_interpolation_mode = 2
+script = ExtResource("4_fjrip")
+
+[node name="Arm" type="SpringArm3D" parent="CameraRig" unique_id=1118484307]
+collision_mask = 17
+shape = SubResource("SphereShape3D_wnwbv")
+spring_length = 5.4
+margin = 0.05
+
+[node name="Camera" type="Camera3D" parent="CameraRig/Arm" unique_id=1666488401]
+current = true
+fov = 66.0
+near = 0.08
+far = 400.0
