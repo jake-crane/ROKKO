@@ -3,7 +3,7 @@
 A 3D platformer about the last living gargoyle, made with Godot 4.8. This version contains the first home world.
 
 ## Play
-Open the project in Godot and press F5, or run `Godot_v4.8-stable_win64.exe --path .`
+Double-click `play.bat`, or open the project in Godot and press F5.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
