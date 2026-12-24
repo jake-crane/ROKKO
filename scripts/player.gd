@@ -1,10 +1,10 @@
 class_name Player
 extends CharacterBody3D
-## ROKKO: run, jump, glide, horn charge and ground pound.
+## ROKKO: run, jump, glide, nose dive, horn charge and ground pound.
 
 signal landed(impact: float)
 
-enum State { NORMAL, GLIDE, CHARGE, POUND, LOCKED }
+enum State { NORMAL, GLIDE, CHARGE, POUND, LOCKED, DIVE }
 
 @export_group("Ground")
 @export var run_speed := 8.5
@@ -22,6 +22,13 @@ enum State { NORMAL, GLIDE, CHARGE, POUND, LOCKED }
 @export var glide_speed := 11.0
 @export var glide_sink := 1.9
 @export var glide_turn := 2.5
+@export_group("Dive")
+@export var dive_speed := 25.0
+@export var dive_accel := 20.0
+@export_range(0, 85, 1, "radians_as_degrees") var dive_angle := deg_to_rad(58.0)
+## Seconds to tip from level flight into the full dive.
+@export var dive_tip_time := 0.5
+@export var dive_turn := 2.0
 @export_group("Charge")
 @export var charge_speed := 15.0
 @export var charge_turn := 3.0
@@ -44,6 +51,8 @@ var _step_dist := 0.0
 var _cheer := 0.0
 var _slam := false
 var _respawning := false
+var _dive_tip := 0.0      # 0 level, 1 full dive
+var _air_speed := 0.0     # speed along the dive, and what is left of it after levelling out
 
 @onready var visual: Node3D = $Visual
 @onready var anim: AnimationPlayer = $Visual/Model.find_child("AnimationPlayer")
@@ -88,6 +97,7 @@ func _physics_process(dt: float) -> void:
 		State.NORMAL: _normal(dt, wish)
 		State.GLIDE: _glide(dt, wish)
 		State.CHARGE: _charge(dt, wish)
+		State.DIVE: _dive(dt, wish)
 		State.POUND: _pound(dt)
 		State.LOCKED:
 			velocity.x = move_toward(velocity.x, 0, friction * dt)
@@ -97,7 +107,7 @@ func _physics_process(dt: float) -> void:
 	var impact := -velocity.y
 	_step_up(dt)
 	move_and_slide()
-	if state == State.CHARGE:
+	if state == State.CHARGE or state == State.DIVE:
 		_charge_hits()
 	if is_on_floor() and not _was_floor:
 		_land(impact)
@@ -169,6 +179,7 @@ func _jump() -> void:
 func _start_glide() -> void:
 	state = State.GLIDE
 	_buffer = 0.0
+	_air_speed = glide_speed
 	velocity.y = maxf(velocity.y, 1.2)
 	Sfx.play("wing", -2.0)
 	for t in wing_trails: t.emitting = true
@@ -176,12 +187,15 @@ func _start_glide() -> void:
 func _glide(dt: float, wish: Vector3) -> void:
 	if wish.length() > 0.1:
 		_turn_to(wish, glide_turn * dt)
-	var v := facing() * glide_speed
+	_air_speed = move_toward(_air_speed, glide_speed, 9.0 * dt)
+	var v := facing() * _air_speed
 	velocity.x = move_toward(velocity.x, v.x, 30.0 * dt)
 	velocity.z = move_toward(velocity.z, v.z, 30.0 * dt)
 	velocity.y = move_toward(velocity.y, -glide_sink, 26.0 * dt)
 	if Input.is_action_just_pressed("pound"):
 		_end_glide(); _start_pound()
+	elif Input.is_action_just_pressed("charge") and not is_on_floor():
+		_start_dive()
 	elif Input.is_action_just_pressed("jump") or is_on_floor():
 		_end_glide()
 	elif is_on_wall() and velocity.length() < glide_speed * 0.35:
@@ -191,6 +205,33 @@ func _end_glide() -> void:
 	state = State.NORMAL
 	_buffer = 0.0
 	for t in wing_trails: t.emitting = false
+
+func _start_dive() -> void:
+	state = State.DIVE
+	_dive_tip = 0.0
+	_air_speed = maxf(Vector2(velocity.x, velocity.z).length(), glide_speed * 0.8)
+	Sfx.play("charge", -5.0, 1.15)
+
+## Tips over while charge is held, trading height for speed. Letting go levels out into a fast glide.
+func _dive(dt: float, wish: Vector3) -> void:
+	if wish.length() > 0.1:
+		_turn_to(wish, dive_turn * dt)
+	_dive_tip = move_toward(_dive_tip, 1.0, dt / dive_tip_time)
+	_air_speed = move_toward(_air_speed, dive_speed, dive_accel * dt)
+	var angle := smoothstep(0.0, 1.0, _dive_tip) * dive_angle
+	velocity = facing() * cos(angle) * _air_speed + Vector3.DOWN * maxf(sin(angle) * _air_speed, glide_sink)
+	if is_on_floor():
+		# Keep the momentum: hit the ground charging.
+		_end_glide()
+		state = State.CHARGE
+		cam.shake(0.45)
+	elif Input.is_action_just_pressed("pound"):
+		_end_glide(); _start_pound()
+	elif Input.is_action_just_pressed("jump") or not Input.is_action_pressed("charge"):
+		state = State.GLIDE
+		_buffer = 0.0
+		_air_speed = Vector2(velocity.x, velocity.z).length()
+		Sfx.play("wing", -3.0, 0.9)
 
 func _start_charge() -> void:
 	state = State.CHARGE
@@ -222,6 +263,7 @@ func _charge_hits() -> void:
 			velocity.x = f.x; velocity.z = f.z
 		elif c.get_normal().dot(facing()) < -0.8 and absf(c.get_normal().y) < 0.35:
 			# Head-on into a wall: bonk.
+			_end_glide()
 			state = State.NORMAL
 			velocity = -facing() * 6.0 + Vector3.UP * 5.0
 			cam.shake(0.35)
@@ -304,7 +346,7 @@ func _respawn() -> void:
 	_respawning = true
 	Sfx.play("hurt")
 	await Hud.fade(1.0, 0.35)
-	if state == State.GLIDE:
+	if state == State.GLIDE or state == State.DIVE:
 		_end_glide()
 	state = State.NORMAL
 	var yaw := visual.global_rotation.y
@@ -324,6 +366,9 @@ func _process(dt: float) -> void:
 			if wish.length() > 0.1:
 				bank = clampf(angle_difference(visual.rotation.y, atan2(-wish.x, -wish.z)), -1.0, 1.0) * 0.55
 			pitch = clampf(velocity.y * 0.05, -0.2, 0.2)
+		State.DIVE:
+			_play("dive", 0.2)
+			pitch = -smoothstep(0.0, 1.0, _dive_tip) * dive_angle * 0.85
 		State.POUND: pass
 		State.CHARGE:
 			if is_on_floor():
@@ -347,8 +392,9 @@ func _process(dt: float) -> void:
 				_play("idle", 0.22)
 	var m: Node3D = $Visual/Model
 	m.rotation.z = lerp_angle(m.rotation.z, -bank, 1.0 - exp(-6.0 * dt))
-	m.rotation.x = lerp_angle(m.rotation.x, -pitch, 1.0 - exp(-6.0 * dt))
-	glide_audio.volume_db = move_toward(glide_audio.volume_db, -9.0 if state == State.GLIDE else -60.0, dt * 90.0)
+	m.rotation.x = lerp_angle(m.rotation.x, -pitch, 1.0 - exp((-10.0 if state == State.DIVE or is_on_floor() else -6.0) * dt))
+	glide_audio.volume_db = move_toward(glide_audio.volume_db, -4.0 if state == State.DIVE else -9.0 if state == State.GLIDE else -60.0, dt * 90.0)
+	glide_audio.pitch_scale = lerpf(glide_audio.pitch_scale, 1.5 if state == State.DIVE else 1.0, 1.0 - exp(-5.0 * dt))
 	cam.update_rig(dt, get_global_transform_interpolated().origin, visual.global_rotation.y, flat, state)
 
 func _play(clip: String, blend := 0.15, speed := 1.0, restart := false) -> void:

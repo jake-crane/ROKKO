@@ -904,6 +904,14 @@ def glide(u):
             'ik': {'arm': (tuple(WR + Vector((-.06, .20, .22))), (55, 0, 0)), 'leg': (tuple(AK + Vector((-.06, .24, .12))), (70, 0, 0))}}
 
 
+def dive(u):
+    """Nose dive: horns first, wings swept back, limbs tucked. The game tips the whole body down."""
+    w = sn(u)
+    return {'rot': {'hips': (4, 0, 0), 'chest': (6, 0, 0), 'head': (12, 0, 0), 'ear': (0, 34 + 5 * sn(u * 2), -30),
+                    'wing1': (76 + 2 * w, 4, 0, 'ZYX'), 'wing2': (0, 10, 0), 'wfa': (-3 * sn(u, .15), -22, 0), 'wfb': (-3 * sn(u, .2), -12, 0), 'wfc': (0, -6, 0)},
+            'ik': {'arm': (tuple(WR + Vector((-.04, .34, .26))), (75, 0, 0)), 'leg': (tuple(AK + Vector((-.06, .30, .16))), (80, 0, 0))}}
+
+
 def pound(u):
     k = key(u, (0, 0.), (.45, 1.), (1, 1.)); s = key(u, (0, 0.), (.55, 0.), (.75, 1.), (1, 1.))
     a = tuple(WR + Vector((-.06, (-.16 - .04 * s) * k, (.62 - .60 * s) * k)))
@@ -919,7 +927,7 @@ def cheer(u):
 
 
 CLIPS = [('idle', 96, idle, 1), ('walk', 26, walk, 1), ('run', 15, run, 1), ('charge', 11, charge, 1), ('jump', 14, jump, 0),
-         ('fall', 20, fall, 1), ('glide', 40, glide, 1), ('pound', 14, pound, 0), ('cheer', 48, cheer, 0)]
+         ('fall', 20, fall, 1), ('glide', 40, glide, 1), ('dive', 16, dive, 1), ('pound', 14, pound, 0), ('cheer', 48, cheer, 0)]
 
 # =============================================================== petrified elders
 STATUES = {

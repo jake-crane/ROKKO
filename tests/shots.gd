@@ -38,6 +38,14 @@ func act(what: String, p) -> void:
 			for i in 16: await process_frame
 			Input.action_press("jump")
 			for i in 80: await process_frame
+		"dive":
+			p.teleport(Transform3D(Basis(Vector3.UP, -2.2), Vector3(-6, 34, -22))); Input.action_press("move_forward")
+			for i in 10: await process_frame
+			Input.action_press("jump")
+			for i in 40: await process_frame
+			Input.action_release("move_forward"); Input.action_press("charge"); p.cam.yaw += 1.35; p.cam._idle = -9.0; p.cam.distance = 3.0
+			for i in 45: await process_frame
+			p.cam.distance = 7.2
 		"altar":
 			for n in current_scene.find_children("Rune_*", "Area3D", true, false): gs.collect(n.id)
 			p.teleport(Transform3D(Basis(), Vector3(0, 0.6, 12))); Input.action_press("move_forward")

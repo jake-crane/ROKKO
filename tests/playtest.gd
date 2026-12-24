@@ -100,6 +100,37 @@ func moves() -> void:
 	check(p.state == 3, "ground pound starts"); await ticks(70)
 	check(p.state == 0, "ground pound finishes")
 
+func glide_from(pos: Vector3) -> void:
+	await put(pos)
+	if p.state != 1: await tap("jump")
+
+func dive() -> void:
+	var at := Vector3(6, 30, 30)
+	await glide_from(at); var g := p.global_position; await ticks(60)
+	var glide_drop := g.y - p.global_position.y
+	await glide_from(at); await ticks(20)
+	check(p.state == 1, "gliding first")
+	var a := p.global_position
+	Input.action_press("charge"); await ticks(4)
+	check(p.state == 5 and p.velocity.y > -8.0, "charge starts a dive that tips in gently (%.1f m/s down)" % -p.velocity.y)
+	await ticks(41)
+	check(p.anim.current_animation == "dive", "dive clip plays")
+	check(p.velocity.y < -14.0 and p.velocity.length() > 20.0, "dives at %.1f m/s, %.1f down" % [p.velocity.length(), -p.velocity.y])
+	check(p.get_node("Visual/Model").global_basis.z.normalized().y < -0.5, "nose points down")
+	check(a.y - p.global_position.y > glide_drop * 2.0, "drops %.1f m in 0.75 s" % (a.y - p.global_position.y))
+	Input.action_release("charge"); await ticks(2)
+	check(p.state == 1, "letting go returns to the glide"); await ticks(43)
+	check(absf(p.velocity.y + p.glide_sink) < 0.3 and Vector2(p.velocity.x, p.velocity.z).length() > p.glide_speed - 0.5, "levels out")
+	await glide_from(Vector3(6, 16, 30)); Input.action_press("charge")
+	var limit := 200
+	while p.state != 2 and limit > 0: await physics_frame; limit -= 1
+	check(limit > 0 and p.state == 2, "lands charging"); await ticks(20)
+	check(not p.wing_trails[0].emitting, "wing trails stop")
+	Input.action_release("charge"); await ticks(40)
+	check(p.state == 0 and p.is_on_floor() and p.global_position.y > -1.0, "ends standing on the ground")
+	Input.action_press("charge"); await ticks(10); await tap("jump"); await ticks(14); await tap("jump"); await ticks(6)
+	check(p.state == 1, "charge already held from the ground still glides"); Input.action_release("charge")
+
 func falling() -> void:
 	await put(Vector3(8, 0.5, 8)); await ticks(40)
 	var safe := p.global_position

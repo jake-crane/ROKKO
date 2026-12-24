@@ -3,7 +3,7 @@ extends EditorScenePostImport
 ## Swaps Blender's placeholder materials for the ones in res://materials (matched by name)
 ## and marks the looping animation clips.
 
-const LOOPING := ["idle", "walk", "run", "charge", "fall", "glide"]
+const LOOPING := ["idle", "walk", "run", "charge", "fall", "glide", "dive"]
 
 func _post_import(scene: Node) -> Object:
 	_visit(scene)

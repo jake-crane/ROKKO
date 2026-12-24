@@ -45,12 +45,14 @@ func update_rig(dt: float, target: Vector3, facing_yaw: float, speed: float, sta
 		pitch = clampf(pitch - stick.y * stick_speed * 0.7 * dt, min_pitch, max_pitch)
 		_idle = 0.0
 	_idle += dt
-	var fast := state == Player.State.GLIDE or state == Player.State.CHARGE
+	var diving := state == Player.State.DIVE
+	var fast := diving or state == Player.State.GLIDE or state == Player.State.CHARGE
 	if _idle > (0.5 if fast else 1.1) and speed > 1.0:
 		var diff := angle_difference(yaw, facing_yaw)
 		# sin() leaves the camera alone when ROKKO runs straight at it.
 		yaw += sin(diff) * (2.4 if fast else 1.25) * clampf(speed / 8.0, 0.0, 1.0) * dt
-		pitch = lerpf(pitch, rest_pitch - (0.10 if state == Player.State.GLIDE else 0.0), 1.0 - exp(-0.9 * dt))
+		var look := rest_pitch - (0.42 if diving else 0.10 if state == Player.State.GLIDE else 0.0)
+		pitch = lerpf(pitch, look, 1.0 - exp((-3.0 if diving else -0.9) * dt))
 	# Vertical follow is softer than horizontal, so jumps do not jerk the view.
 	var dy := target.y - _y
 	_y += dy * (1.0 - exp(-(6.0 + absf(dy) * 4.0) * dt))
@@ -58,7 +60,7 @@ func update_rig(dt: float, target: Vector3, facing_yaw: float, speed: float, sta
 	rotation = Vector3(pitch, yaw, 0)
 	var far := distance + (1.4 if fast else 0.0)
 	arm.spring_length = lerpf(arm.spring_length, far, 1.0 - exp(-3.0 * dt))
-	camera.fov = lerpf(camera.fov, 76.0 if fast else 66.0, 1.0 - exp(-4.0 * dt))
+	camera.fov = lerpf(camera.fov, 86.0 if diving else 76.0 if fast else 66.0, 1.0 - exp(-4.0 * dt))
 	_shake = maxf(_shake - dt * 1.9, 0.0)
 	var s := _shake * _shake * 0.22
 	camera.h_offset = randf_range(-s, s)
