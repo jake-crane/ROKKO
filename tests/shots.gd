@@ -1,7 +1,8 @@
 extends SceneTree
 ## Screenshots of the home world from fixed viewpoints.
 ##   godot --path . --script res://tests/shots.gd -- [view ...]
-## Images go to tests/out. "chase:x,y,z,yaw" uses the real player camera at that spot.
+## Images go to tests/out. "chase:x,y,z,yaw" uses the real player camera at that spot;
+## "look:x,y,z,x,y,z" looks from the first point to the second.
 
 const VIEWS := {
 	"overview": [Vector3(46, 40, 70), Vector3(0, 4, -14), 60.0],
@@ -24,7 +25,7 @@ func act(what: String, p) -> void:
 		"front":
 			p.teleport(Transform3D(Basis(Vector3.UP, 2.6), Vector3(3.4, 0.4, 14))); p.cam.yaw = -0.15; p.cam.pitch = -0.08; p.cam.distance = 3.4
 			for i in 110: await process_frame
-			p.cam.distance = 5.4
+			p.cam.distance = 7.2
 		"run":
 			p.teleport(Transform3D(Basis(Vector3.UP, 0.3), Vector3(1, 0.6, 26))); Input.action_press("move_forward"); p.cam.yaw = 0.9
 			for i in 45: await process_frame
@@ -72,6 +73,10 @@ func run() -> void:
 			player.get_node("CameraRig/Arm/Camera").make_current()
 			player.teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(n[3])), Vector3(n[0], n[1], n[2])))
 			v = "chase_%d_%d" % [n[0], n[2]]
+		elif v.begins_with("look:"):      # look:from x,y,z,to x,y,z
+			var n := v.trim_prefix("look:").split_floats(",")
+			cam.look_at_from_position(Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5])); cam.fov = 50; cam.make_current()
+			v = "look_%d_%d" % [n[3], n[5]]
 		elif v.begins_with("do:"):
 			v = v.trim_prefix("do:")
 			player.get_node("CameraRig/Arm/Camera").make_current()

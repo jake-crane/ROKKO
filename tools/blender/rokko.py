@@ -48,8 +48,9 @@ for n in [k for k in BONES if k.endswith('.L')]:
     p, h, t = BONES[n]
     BONES[n[:-2] + '.R'] = (p[:-2] + '.R' if p.endswith('.L') else p, (-h[0], *h[1:]), (-t[0], *t[1:]))
 
-EYE_C, EYE_R = V(.106, -.478, .797), .084
-HEAD_C, HEAD_S = V(0, -.27, .72), 1.20      # the head is sculpted at 1:1, then enlarged about the neck
+EYE_C, EYE_R = V(.109, -.424, .796), .099       # big eyeballs set deep; the lids give the eye its shape
+GAZE = V(-.10, -1, -.05) / np.linalg.norm(V(-.10, -1, -.05))
+HEAD_C, HEAD_S = V(0, -.27, .72), 1.32      # the head is sculpted at 1:1, then enlarged about the neck
 
 
 def hs(p):
@@ -61,14 +62,15 @@ for _b in ('ear.L', 'ear.R'):
 
 
 # =============================================================== sculpt
-HORN = []
+HORN, HEAD_SOLID = [], []
+HORN_RINGS = 6.0
 
 
 def sculpt():
     P = []
     a = P.append
     # torso
-    a(ellipsoid((0, .29, .43), (.20, .19, .18), k=.05, bone='hips'))
+    a(ellipsoid((0, .235, .465), (.20, .165, .165), k=.05, bone='hips'))
     a(ellipsoid((0, .12, .50), (.205, .20, .185), k=.08, bone='spine'))
     a(ellipsoid((0, -.06, .57), (.245, .20, .20), k=.08, bone='chest'))
     P.extend(sym(ellipsoid((.10, -.17, .57), (.12, .08, .10), k=.05, bone='chest')))
@@ -77,46 +79,60 @@ def sculpt():
         a(ellipsoid((0, y, z - .02), (.040, .055, .045), rot=(-25, 0, 0), k=.025, bone=('chest', 'spine', 'spine', 'hips')[i]))
     a(cone((0, -.14, .62), (0, -.28, .70), .15, .15, k=.06, bone='neck'))
     neck_end = len(P)
-    # head: wide cranium, full cheeks, small snout
-    a(ellipsoid((0, -.33, .815), (.245, .205, .195), k=.05, bone='head'))
-    P.extend(sym(ellipsoid((.115, -.40, .70), (.125, .125, .105), k=.06, bone='head')))
-    a(ellipsoid((0, -.43, .655), (.135, .125, .085), k=.05, bone='head'))
-    a(ellipsoid((0, -.525, .738), (.082, .065, .050), k=.05, bone='head'))
-    a(ellipsoid((0, -.582, .755), (.046, .034, .032), k=.025, bone='head'))
-    P.extend(sym(ellipsoid((.024, -.598, .742), (.010, .014, .008), k=.008, op='sub', mat='nostril')))
-    # eye sockets, then angry brows and cheek lids over them
-    P.extend(sym(ellipsoid(EYE_C + V(0, -.012, 0), (.086, .090, .076), k=.015, op='sub', mat='socket')))
-    P.extend(sym(chain([(.026, -.556, .812), (.105, -.556, .860), (.198, -.474, .925)], [.028, .034, .026], k=.030, bone='head')))
-    P.extend(sym(chain([(.045, -.560, .742), (.115, -.555, .722), (.195, -.475, .765)], [.014, .022, .018], k=.03, bone='head')))
-    P.extend(sym(chain([(.198, -.474, .925), (.214, -.448, .845), (.195, -.470, .765)], [.022, .018, .018], k=.03, bone='head')))
-    # wide open grin: a crescent carved out of the muzzle
-    a(S.Prim(grin, (-.19, -.68, .56), (.19, -.36, .73), k=.012, op='sub', mat='mouth'))
-    a(chain([(-.10, -.505, .588), (.10, -.505, .588)], [.026, .026], k=.03, bone='head')[0])   # lower lip
-    a(ellipsoid((0, -.470, .608), (.078, .070, .026), rot=(10, 0, 0), k=.006, bone='head', mat='tongue'))
+    # head: wide cranium, round cheeks, smooth muzzle running into a full chin
+    a(ellipsoid((0, -.33, .815), (.245, .205, .190), k=.05, bone='head'))
+    P.extend(sym(ellipsoid((.130, -.405, .705), (.118, .118, .098), k=.06, bone='head')))
+    a(ellipsoid((0, -.455, .690), (.145, .118, .080), k=.05, bone='head'))
+    a(ellipsoid((0, -.425, .632), (.150, .132, .088), k=.04, bone='head'))
+    HEAD_SOLID[:] = P[neck_end:]
+    # small upturned nose with flared nostrils
+    a(cone((0, -.520, .800), (0, -.572, .758), .030, .030, k=.035, bone='head'))
+    a(ellipsoid((0, -.596, .753), (.027, .030, .023), k=.018, bone='head'))
+    P.extend(sym(ellipsoid((.030, -.572, .744), (.021, .024, .017), k=.012, bone='head')))
+    P.extend(sym(ellipsoid((.036, -.590, .735), (.0085, .012, .0042), rot=(0, 28, 20), k=.004, op='sub', mat='nostril')))
+    # almond eye openings
+    P.extend(sym(S.Prim(almond, (.02, -.70, .70), (.22, -.41, .88), k=.006, op='sub', mat='socket')))
+    # heavy brows: thick rolls that slope down to the nose and curl around the outer corner
+    on = lambda x, z, lift: (x, front_y(x, z) - lift, z)
+    P.extend(sym(chain([on(.036, .806, .012), on(.066, .826, .020), on(.105, .853, .023), on(.146, .880, .019), on(.184, .897, .012), on(.211, .882, .006), on(.220, .848, -.002)],
+                       [.022, .032, .036, .034, .030, .024, .012], k=.009, bone='head')))
+    # soft lower lids and the cheek crease at the corners of the smile
+    P.extend(sym(chain([on(.050, .752, -.006), on(.085, .735, -.003), on(.130, .734, -.003), on(.180, .765, -.006)], [.008, .013, .014, .008], k=.018, bone='head')))
+    P.extend(sym(chain([on(.166, .742, -.012), on(.172, .712, -.010), on(.160, .680, -.014)], [.014, .021, .014], k=.022, bone='head')))
+    # the grin
+    a(S.Prim(grin, (-.17, -.70, .56), (.17, -.395, .74), k=.008, op='sub', mat='mouth'))
+    gx = np.linspace(-.105, .105, 9)
+    P.extend(chain([(x, front_y(abs(x), max(lip_lo(x), .60)) + .026, lip_lo(x) + .006) for x in gx], [.0125] * 9, k=.004, bone='head', mat='gum'))
+    a(ellipsoid((0, -.458, .607), (.092, .074, .028), rot=(-14, 0, 0), k=.004, bone='head', mat='tongue'))
     # ears
-    P.extend(sym(cone((.20, -.30, .815), (.50, -.22, .985), .098, .012, flat=((.25, 1, .1), .38), k=.03, bone='ear.L')))
-    P.extend(sym(cone((.255, -.355, .838), (.44, -.262, .945), .058, .008, flat=((.25, 1, .1), .55), k=.02, op='sub', mat='innerear')))
+    P.extend(sym(cone((.205, -.300, .800), (.485, -.235, .985), .112, .010, flat=((.28, 1, .05), .36), k=.03, bone='ear.L')))
+    P.extend(sym(cone((.268, -.352, .812), (.432, -.285, .938), .078, .010, flat=((.28, 1, .05), .60), k=.012, op='sub', mat='innerear')))
     # horns with growth rings
     pts = np.array([(.115, -.27, .95), (.185, -.25, 1.045), (.245, -.235, 1.15), (.255, -.24, 1.255), (.205, -.26, 1.335), (.145, -.28, 1.35)], np.float32)
     rad = np.array([.076, .068, .056, .042, .026, .010])
-    u = np.linspace(0, 5, 26)
+    u = np.linspace(0, 5, 43)
     pts = pts[0] + (pts - pts[0]) * V(1.0, 1, .72); rad = rad * 1.06
     C = np.stack([np.interp(u, range(6), pts[:, i]) for i in range(3)], 1)
     C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
-    R = np.interp(u, range(6), rad) * (1 + .11 * np.cos(u * 2 * np.pi * 1.15))
-    HORN[:] = [hs(C)]
+    seg = (u * HORN_RINGS / 5) % 1.0           # each ring flares, then steps in under the next
+    R = np.interp(u, range(6), rad) * (1.09 - .15 * seg ** 1.5)
+    HORN[:] = [hs(C), u * HORN_RINGS / 5]
     P.extend(sym(chain(C, R, k=.006, bone='head', mat='horn')))
     P = [scaled(q) if i >= neck_end else q for i, q in enumerate(P)]
     # arms: heavy shoulders, thick forearms, oversized fists
     P.extend(sym([
         ellipsoid((.27, -.07, .61), (.145, .145, .145), k=.05, bone='upperarm.L'),
-        cone((.27, -.08, .60), (.415, -.14, .41), .132, .108, k=.05, bone='upperarm.L'),
-        cone((.415, -.145, .40), (.385, -.27, .22), .110, .118, k=.04, bone='forearm.L'),
-        box((.375, -.36, .135), (.128, .115, .118), r=.075, k=.03, bone='hand.L')]))
-    for i, x in enumerate((.280, .346, .412, .474)):
+        cone((.27, -.08, .60), (.415, -.14, .41), .136, .114, k=.05, bone='upperarm.L'),
+        cone((.415, -.150, .40), (.392, -.27, .23), .114, .136, k=.04, bone='forearm.L'),
+        ]))
+    fist = len(P)
+    P.extend(sym(box((.375, -.345, .135), (.126, .092, .112), r=.070, k=.03, bone='hand.L')))
+    for i, x in enumerate((.276, .344, .412, .478)):
         P.extend(sym(chain([(x, -.415, .215), (x, -.487, .150), (x, -.478, .062), (x, -.42, .045)],
-                           [.034, .038, .035, .031], k=.005, bone='hand.L')))
-    P.extend(sym(chain([(.262, -.30, .16), (.245, -.385, .110), (.262, -.44, .062)], [.045, .042, .034], k=.012, bone='hand.L')))
+                           [.0320, .0365, .034, .030], k=.002, bone='hand.L')))
+    P.extend(sym(chain([(.262, -.30, .16), (.245, -.385, .110), (.262, -.44, .062)], [.045, .042, .034], k=.008, bone='hand.L')))
+    for i in range(fist, len(P)):               # oversized, scaled about the ground under each wrist
+        P[i] = scaled(P[i], V(.352 if P[i].bone == 'hand.L' else -.352, -.30, .008), 1.24)
     # hind legs
     P.extend(sym([
         ellipsoid((.19, .28, .40), (.150, .160, .160), rot=(0, 0, -25), k=.05, bone='thigh.L'),
@@ -128,20 +144,44 @@ def sculpt():
     return P
 
 
-def scaled(pr):
-    fn = pr.fn
-    return S.Prim(lambda p: fn((p - HEAD_C) / HEAD_S + HEAD_C) * HEAD_S, hs(pr.lo), hs(pr.hi), pr.k * HEAD_S, pr.op, pr.bone, pr.mat)
+def scaled(pr, c=HEAD_C, s=HEAD_S):
+    fn, sc = pr.fn, lambda q: c + (np.asarray(q, np.float32) - c) * s
+    return S.Prim(lambda p: fn((p - c) / s + c) * s, sc(pr.lo), sc(pr.hi), pr.k * s, pr.op, pr.bone, pr.mat)
+
+
+def front_y(x, z):
+    """Y of the front of the plain head (before carving) at x, z in unscaled head space."""
+    y = np.linspace(-.72, -.25, 471, dtype=np.float32)
+    P = np.stack([np.full_like(y, x), y, np.full_like(y, z)], -1)
+    inside = np.nonzero(S.eval_points(HEAD_SOLID, P) < 0)[0]
+    return float(y[inside[0]]) if len(inside) else -.40
+
+
+def almond(p):
+    """Left eye opening: a rounded lower lid cut off by a straight, scowling upper lid."""
+    x, z = p[..., 0] - .110, p[..., 2] - .796
+    c, s_ = math.cos(math.radians(14)), math.sin(math.radians(14))
+    u, v = x * c + z * s_, -x * s_ + z * c
+    k0 = np.hypot(u / .070, v / .056)
+    low = (k0 - 1) * .056
+    n = math.hypot(.140, .074)
+    top = ((p[..., 2] - .783) * .140 - (p[..., 0] - .045) * .074) / n
+    h = np.clip(.5 + .5 * (top - low) / .012, 0, 1)
+    d = low * (1 - h) + top * h + .012 * h * (1 - h)
+    return np.maximum(d, p[..., 1] + .425)
+
+
+# Smile: both lips sag in the middle and meet high up under the eyes.
+lip_up = lambda x: .662 + .050 * (np.abs(x) / .150) ** 2.0
+lip_lo = lambda x: .590 + .122 * (np.abs(x) / .150) ** 2.3
 
 
 def grin(p):
-    """Crescent smile volume: between a deep lower arc and a shallower upper arc."""
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
-    lift = (x / .16) ** 2
-    lower = .606 + .078 * lift
-    upper = .676 + .034 * lift
-    d = np.maximum(lower - z, z - upper)
-    d = np.maximum(d, np.abs(x) - .165)
-    return np.maximum(d, y + .415) * .8
+    slope = 1 / np.sqrt(1 + (1.87 * np.minimum(np.abs(x) / .15, 1.0) ** 1.3) ** 2)
+    d = np.maximum((lip_lo(x) - z) * slope, z - lip_up(x))
+    d = np.maximum(d, np.abs(x) - .152)
+    return np.maximum(d, y + .415)
 
 
 # =============================================================== wings, eyes, teeth
@@ -179,14 +219,14 @@ def wing_parts():
     out = []
     t = np.linspace(0, 1, 7)
     seg = lambda a, b: np.asarray(a) * (1 - t[:, None]) + np.asarray(b) * t[:, None]
-    for bone, a, b, r in (('wing1.L', WROOT, WELB, (.050, .040)), ('wing2.L', WELB, WWRIST, (.040, .034))):
+    for bone, a, b, r in (('wing1.L', WROOT, WELB, (.054, .046)), ('wing2.L', WELB, WWRIST, (.046, .042))):
         v, f = tube(seg(a, b), np.linspace(*r, 7), 10)
         out.append((v, f, 'wbone', [{bone: 1}] * len(v)))
-    v, f = tube(np.array([(.385, .20, 1.34), (.375, .185, 1.41), (.345, .165, 1.455), (.31, .15, 1.46)]), [.034, .026, .015, .003], 8)
-    out.append((v, f, 'horn', [{'wing2.L': 1}] * len(v)))
+    v, f = tube(np.array([(.40, .20, 1.33), (.398, .192, 1.385), (.375, .178, 1.425), (.340, .165, 1.430), (.310, .155, 1.405)]), [.040, .043, .036, .022, .004], 10)
+    out.append((v, f, 'wbone', [{'wing2.L': 1}] * len(v)))
     tt = np.linspace(0, 1, 14)
     for bone, (m, tip) in FING.items():
-        v, f = tube(bez(WWRIST, m, tip, tt), .030 * (1 - tt) ** .8 + .005, 8)
+        v, f = tube(bez(WWRIST, m, tip, tt), .034 * (1 - tt) ** .8 + .005, 8)
         out.append((v, f, 'wbone', [{bone: 1}] * len(v)))
 
     def arm(tq):
@@ -226,35 +266,44 @@ def wing_parts():
     return out
 
 
-def ball(c, r, nu=24, nv=16):
-    vs = [(c[0], c[1], c[2] + r)]
-    fs = []
-    for i in range(1, nv):
+def eye_cap(c, r, nu=32, rings=14, sweep=1.65):
+    """Front of an eyeball as a disc centred on the gaze, so the iris unwraps cleanly."""
+    g = GAZE; e1 = np.cross(g, (0, 0, 1.)); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, g)
+    vs, fs = [np.asarray(c) + g * r], []
+    for i in range(1, rings + 1):
+        a = sweep * i / rings
         for j in range(nu):
-            a, b = math.pi * i / nv, 2 * math.pi * j / nu
-            vs.append((c[0] + r * math.sin(a) * math.cos(b), c[1] + r * math.sin(a) * math.sin(b), c[2] + r * math.cos(a)))
-    vs.append((c[0], c[1], c[2] - r))
+            b = 2 * math.pi * j / nu
+            vs.append(np.asarray(c) + r * (math.cos(a) * g + math.sin(a) * (math.cos(b) * e1 + math.sin(b) * e2)))
     for j in range(nu):
         k = (j + 1) % nu
-        fs.append([0, 1 + j, 1 + k])
-        for i in range(nv - 2):
-            fs.append([1 + i * nu + j, 1 + (i + 1) * nu + j, 1 + (i + 1) * nu + k, 1 + i * nu + k])
-        fs.append([1 + (nv - 2) * nu + j, len(vs) - 1, 1 + (nv - 2) * nu + k])
-    return vs, fs
+        fs.append([0, 1 + k, 1 + j])
+        for i in range(rings - 1):
+            fs.append([1 + i * nu + j, 1 + i * nu + k, 1 + (i + 1) * nu + k, 1 + (i + 1) * nu + j])
+    n = np.cross(vs[fs[0][1]] - vs[0], vs[fs[0][2]] - vs[0])
+    return vs, fs if n @ g > 0 else [f[::-1] for f in fs]
+
+
+def tooth(x, z, length, width, inset):
+    """Stubby rounded fang; positive length points down from the upper lip."""
+    y = front_y(x, z) + inset
+    t = np.array([0, .30, .62, .86, 1.0])
+    root = math.copysign(.007, length)
+    pts = [(x * (1 - .05 * q), y - .004 * math.sin(q * 3), z + root - (length + root) * q) for q in t]
+    v, f = tube(pts, width * np.array([1.0, .95, .68, .36, .08]), 12)
+    return [(q[0], y + (q[1] - y) * .72, q[2]) for q in v], f
 
 
 def head_parts():
     out = []
-    v, f = ball(EYE_C, EYE_R)
+    v, f = eye_cap(EYE_C, EYE_R)
     out.append((v, f, 'eye', [{'head': 1}] * len(v)))
-    up = lambda x: .678 + .034 * (x / .16) ** 2
-    lo = lambda x: .604 + .078 * (x / .16) ** 2
-    front = lambda x: -.545 + 1.9 * x * x
-    for x, L, r in ((.030, .013, .012), (.074, .032, .0135), (.112, .015, .010)):
-        v, f = tube([(x, front(x), up(x) + .014), (x, front(x) - .004, up(x) - L * .5), (x * .98, front(x), up(x) - L)], [r, r * .72, .0025], 8)
+    # upper: a fang and a small neighbour each side; lower: the same, shorter and closer in
+    for x, L, w in ((.072, .031, .0155), (.103, .017, .0115)):
+        v, f = tooth(x, float(lip_up(x)), L, w, .020)
         out.append((v, f, 'tooth', [{'head': 1}] * len(v)))
-    for x, L, r in ((.052, .024, .012), (.092, .013, .009)):
-        v, f = tube([(x, front(x) + .010, lo(x) - .012), (x, front(x) + .006, lo(x) + L * .5), (x, front(x) + .010, lo(x) + L)], [r, r * .7, .0025], 8)
+    for x, L, w in ((.060, .032, .0170), (.092, .022, .0130)):
+        v, f = tooth(x, float(lip_lo(x)), -L, w, .027)
         out.append((v, f, 'tooth', [{'head': 1}] * len(v)))
     return [([hs(q) for q in v], f, p, w) for v, f, p, w in out]
 
@@ -272,7 +321,7 @@ def add_part(verts, faces, part, weights, mirror=False):
         faces = [f[::-1] for f in faces]
         weights = [{flip_bone(b): w for b, w in d.items()} for d in weights]
     ob = bl.make_object(part, verts, faces, 'rokko')
-    if part != 'membrane' and bl.signed_volume(ob.data) < 0:
+    if part not in ('membrane', 'eye') and bl.signed_volume(ob.data) < 0:
         ob.data.flip_normals()
     finish_part(ob, part, weights)
     return ob
@@ -309,11 +358,91 @@ def skin_weights(prims, P):
     return [{bones[j]: W[i, j] for j in np.nonzero(W[i])[0]} for i in range(len(P))]
 
 
+def plates(p):
+    return S.worley3(p + .03 * np.stack([S.noise3(p, 7, k) for k in (1, 2, 3)], -1), 5.6, 5)
+
+
+def on_face(p):
+    q = (p - hs((0, -.47, .74))) / V(.36, .22, .24)
+    return 1 - sst(.75, 1.15, np.linalg.norm(q, axis=-1))
+
+
+def inside_head(p):
+    """True for the hidden walls of the mouth and eye sockets."""
+    return S.eval_points([scaled(q) for q in HEAD_SOLID], p.astype(np.float32)) < -.012
+
+
+def uv_overlaps(uv, eps=1e-4, cells=128):
+    """Pairs of triangles that overlap in texture space (n, 3, 2)."""
+    lo = np.clip((uv.min(1) * cells).astype(int), 0, cells - 1); hi = np.clip((uv.max(1) * cells).astype(int), 0, cells - 1)
+    w = hi - lo + 1
+    t = np.repeat(np.arange(len(uv)), w.prod(1))
+    k = np.arange(len(t)) - np.repeat(np.cumsum(w.prod(1)) - w.prod(1), w.prod(1))
+    cell = (lo[t, 0] + k % w[t, 0]) * cells + lo[t, 1] + k // w[t, 0]
+    o = np.argsort(cell, kind='stable'); t, cell = t[o], cell[o]
+    pairs = []
+    for step_ in range(1, int(np.bincount(cell).max())):
+        same = cell[step_:] == cell[:-step_]
+        a, b = t[:-step_][same], t[step_:][same]
+        apart = np.zeros(len(a), bool)
+        for own in (a, b):
+            for e in range(3):
+                d = uv[own, (e + 1) % 3] - uv[own, e]
+                nrm = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+                pa, pb = np.einsum('ijk,ik->ij', uv[a], nrm), np.einsum('ijk,ik->ij', uv[b], nrm)
+                apart |= (pa.max(1) <= pb.min(1) + eps) | (pb.max(1) <= pa.min(1) + eps)
+        pairs.append(np.stack([a, b], 1)[~apart])
+    return np.unique(np.concatenate(pairs), axis=0) if pairs else np.empty((0, 2), int)
+
+
+def unwrap(ob, P):
+    """Unwrap in zones: inside of the head, outer skin, then anything that still folds over itself."""
+    bpy.ops.object.mode_set(mode='OBJECT')
+    me = ob.data
+    n = len(me.polygons)
+    tv = np.empty(n * 3, np.int32); me.polygons.foreach_get('vertices', tv)
+    part = np.empty(n, np.int32); me.attributes['part'].data.foreach_get('value', part)
+    todo = [inside_head(P[tv.reshape(-1, 3)].mean(1)) & (part == 0)]
+    todo.append(~todo[0])
+    bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+    for attempt in range(8):
+        for zone in todo:
+            bpy.ops.object.mode_set(mode='EDIT')
+            bpy.ops.mesh.select_all(action='DESELECT')
+            bpy.ops.object.mode_set(mode='OBJECT')
+            me.polygons.foreach_set('select', zone)
+            bpy.ops.object.mode_set(mode='EDIT')
+            bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.002, area_weight=.2)
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(rotate=True, margin=.002)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        uv = np.empty(n * 6, np.float32); me.uv_layers.active.data.foreach_get('uv', uv)
+        pairs = uv_overlaps(uv.reshape(n, 3, 2))
+        log('unwrap', attempt, 'overlapping pairs', len(pairs))
+        if not len(pairs):
+            return
+        move = np.zeros(n, bool)
+        while len(pairs):          # lift out the triangle that clashes most, until nothing clashes
+            t = np.bincount(pairs.ravel()).argmax()
+            move[t] = True; pairs = pairs[(pairs != t).all(1)]
+        todo = [move]
+    raise RuntimeError('the unwrap still overlaps itself')
+
+
 def build_mesh(prims):
-    crack_disp = lambda p: .0035 * (1 - np.clip(S.worley3(p, 9, 5)[0] / .16, 0, 1)) - .003 * S.noise3(p, 7, 3)
-    body = bl.from_vdb('body', S.mesh(prims, .011 if PREVIEW else .0075, displace=crack_disp))
+    crack_disp = lambda p: .0030 * (1 - sst(0, .10, plates(p)[0])) * (1 - .8 * on_face(p)) - .0025 * S.noise3(p, 7, 3) * (1 - .7 * on_face(p))
+    body = bl.from_vdb('body', S.mesh(prims, .010 if PREVIEW else .0068, displace=crack_disp))
     bl.apply_modifier(body, 'SMOOTH', factor=.4, iterations=1)
-    bl.decimate_to(body, 14000 if PREVIEW else 26000)
+    grp = body.vertex_groups.new(name='reduce')
+    co = co_array(body.data)
+    for i, w in enumerate(np.where(inside_head(co), 1, 1 - .6 * on_face(co))):
+        grp.add([i], float(w), 'REPLACE')
+    n = sum(len(q.vertices) - 2 for q in body.data.polygons)
+    bl.apply_modifier(body, 'DECIMATE', ratio=(16000 if PREVIEW else 32000) / n, vertex_group='reduce', vertex_group_factor=.6)
+    body.vertex_groups.clear()
+    log('face verts', int((on_face(co_array(body.data)) > .5).sum()), 'of', len(body.data.vertices))
     body.data.materials.append(bl.material('rokko'))
     finish_part(body, 'body', skin_weights(prims, co_array(body.data)))
     log('body', len(body.data.vertices))
@@ -323,11 +452,19 @@ def build_mesh(prims):
     ob = bl.join(obs, 'Rokko')
     ob.data.shade_smooth()
     bl.activate(ob)
+    keep = co_array(ob.data).copy(); big = keep.copy()
+    ids = lambda k: np.unique([v for q in ob.data.polygons if ob.data.attributes['part'].data[q.index].value == PARTS.index(k) for v in q.vertices])
+    big += (big - hs((0, -.30, .74))) * .55 * on_face(big)[:, None]
+    for k_, gain in (('eye', 2.4), ('tooth', 1.5)):
+        i = ids(k_)
+        for sgn in (-1, 1):
+            j = i[np.sign(keep[i, 0]) == sgn]; big[j] = keep[j].mean(0) + (keep[j] - keep[j].mean(0)) * gain
+    ob.data.vertices.foreach_set('co', big.ravel()); ob.data.update()
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.quads_convert_to_tris()
-    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.002, area_weight=.2)
-    bpy.ops.object.mode_set(mode='OBJECT')
+    unwrap(ob, keep)
+    ob.data.vertices.foreach_set('co', keep.ravel()); ob.data.update()
     log('mesh', len(ob.data.vertices), 'verts', len(ob.data.polygons), 'tris')
     return ob
 
@@ -404,6 +541,7 @@ def rasterise(ob, fields):
     lo = np.floor(uv.min(1)).astype(int); hi = np.ceil(uv.max(1)).astype(int)
     e1, e2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]
     det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+    done = np.zeros((SIZE, SIZE), bool); clash = np.zeros((SIZE, SIZE), bool)
     for pad in (3, 0):
         for i in np.nonzero(np.abs(det) > 1e-9)[0]:
             x0, y0 = max(lo[i, 0] - pad, 0), max(lo[i, 1] - pad, 0)
@@ -419,11 +557,16 @@ def rasterise(ob, fields):
                 m = (b >= -eps_b) & (c >= -eps_c) & (1 - b - c >= -eps_a) & (tri[y0:y1, x0:x1] < 0)
             else:
                 m = (b >= -1e-4) & (c >= -1e-4) & (b + c <= 1 + 1e-4)
+                inner = (b > .02) & (c > .02) & (b + c < .98)
+                clash[y0:y1, x0:x1] |= inner & done[y0:y1, x0:x1]; done[y0:y1, x0:x1] |= inner
             if m.any():
                 bb, cc = b[m][:, None], c[m][:, None]
                 f = fields[i]
                 img[y0:y1, x0:x1][m] = f[0] * (1 - bb - cc) + f[1] * bb + f[2] * cc
                 tri[y0:y1, x0:x1][m] = i
+    log('texels claimed twice', int(clash.sum()))
+    if clash.sum() > 50:
+        raise RuntimeError('UV islands overlap, so parts of ROKKO would be painted with the wrong surface')
     return img, tri
 
 
@@ -434,7 +577,7 @@ def paint(ob, prims):
     part = np.empty(len(me.polygons), np.int32); me.attributes['part'].data.foreach_get('value', part)
     tv = np.empty(len(me.polygons) * 3, np.int32); me.polygons.foreach_get('vertices', tv); tv = tv.reshape(-1, 3)
     ao = S.ambient_occlusion(prims, P + N * .004, N, strength=.95)
-    for k in ('membrane', 'eye', 'wbone'):
+    for k in ('membrane', 'wbone'):
         ids = np.unique(tv[part == PARTS.index(k)])
         ao[ids] = np.maximum(ao[ids], .8)
     F = np.concatenate([P, N, ao[:, None]], 1)[tv]
@@ -446,7 +589,7 @@ def paint(ob, prims):
     pt = part[tri[mask]]
 
     def surface(p):
-        e1, _, c1 = S.worley3(p + .02 * np.stack([S.noise3(p, 9, k) for k in (1, 2, 3)], -1), 7.5, 5)
+        e1, _, c1 = plates(p)
         e2, _, c2 = S.worley3(p, 19, 6)
         f = S.fbm(p, 14, 3, 9)
         g = S.noise3(p, 150, 4)
@@ -455,48 +598,63 @@ def paint(ob, prims):
     log('surface noise')
 
     # which sculpt material owns each texel
+    solid = [scaled(q) for q in HEAD_SOLID]
     def owner(p, pt):
         best = np.full(len(p), 9., np.float32); m = np.zeros(len(p), np.int32)
-        names = ['skin', 'horn', 'tongue', 'mouth', 'innerear', 'nostril', 'socket']
+        names = ['skin', 'horn', 'tongue', 'mouth', 'innerear', 'nostril', 'socket', 'gum']
         body = np.nonzero(pt == 0)[0]
         for pr in prims:
             near = body[np.all((p[body] > pr.lo - .03) & (p[body] < pr.hi + .03), 1)]
             if not len(near):
                 continue
             d = pr.fn(p[near])
-            if pr.op == 'sub':
-                s = near[np.abs(d) < .007]; best[s] = -1; m[s] = names.index(pr.mat)
+            if pr.mat in ('tongue', 'gum'):
+                s = near[np.abs(d) < .010]; s = s[S.eval_points(solid, p[s]) < -.010]
+                best[s] = -2; m[s] = names.index(pr.mat)
+            elif pr.op == 'sub':
+                s = near[(np.abs(d) < (.004 if pr.mat == 'nostril' else .008)) & (best[near] > -2)]
+                if pr.mat in ('mouth', 'socket') and len(s):
+                    s = s[S.eval_points(solid, p[s]) < (-.006 if pr.mat == 'mouth' else -.002)]
+                best[s] = -1; m[s] = names.index(pr.mat)
             else:
                 q = d < best[near]; s = near[q]; best[s] = d[q]; m[s] = names.index(pr.mat)
         return m
     m = threaded(owner, p, pt)
-    k = dict(skin=0, horn=1, tongue=2, mouth=3, innerear=4, nostril=5, socket=6)
+    k = dict(skin=0, horn=1, tongue=2, mouth=3, innerear=4, nostril=5, socket=6, gum=7)
     is_ = lambda name: (m == k[name]) & (pt == 0)
     horn = is_('horn') | (pt == PARTS.index('horn'))
     memb = pt == PARTS.index('membrane')
     soft = memb | is_('innerear')
 
-    crack = sst(0, .055, e1) * .72 + sst(0, .06, e2) * .28
-    h = crack * .9 + c1 * .25 + c2 * .08 + f * .30 + g * .06
-    tone = np.clip(.5 + .28 * (c1 - .5) + .10 * (c2 - .5) + .38 * f, 0, 1)
-    col = mix(srgb(84, 89, 113), srgb(142, 147, 174), tone)
-    col *= (.70 + .30 * crack + .10 * (sst(.05, .09, e1) - sst(.09, .20, e1)))[:, None]
+    face = on_face(p)
+    crack = 1 - (1 - sst(0, .040, e1)) * (.80 - .62 * face) - (1 - sst(0, .045, e2)) * .16 * (1 - face)
+    h = crack * .8 + (c1 * .22 + c2 * .06) * (1 - face) + f * .24 + g * .10
+    tone = np.clip(.5 + .22 * (c1 - .5) * (1 - face) + .06 * (c2 - .5) * (1 - face) + .30 * f + .16 * g, 0, 1)
+    col = mix(srgb(86, 88, 114), srgb(140, 143, 172), tone)
+    col *= (.66 + .34 * crack + .08 * (1 - face) * (sst(.05, .09, e1) - sst(.09, .20, e1)))[:, None]
     rough = .74 + .10 * g - .10 * tone
     if memb.any():
         vein = sst(.0, .16, e1)
-        cm = mix(srgb(58, 61, 86), srgb(96, 100, 130), np.clip(.5 + .5 * f, 0, 1)) * (.78 + .22 * vein)[:, None]
+        cm = mix(srgb(50, 52, 74), srgb(84, 87, 114), np.clip(.5 + .5 * f, 0, 1)) * (.78 + .22 * vein)[:, None]
         col[memb] = cm[memb]
-    e = is_('innerear'); col[e] = mix(srgb(74, 68, 92), srgb(104, 94, 118), np.clip(.5 + f, 0, 1))[e]
+    e = is_('innerear'); col[e] = mix(srgb(66, 61, 80), srgb(98, 91, 112), np.clip(.5 + f, 0, 1))[e]
     h[soft] = (f * .35 + sst(0, .16, e1) * .25)[soft]
     ch = mix(srgb(92, 76, 74), srgb(158, 136, 126), np.clip(.45 + .5 * f + .2 * g, 0, 1))
     q = p[horn] * V(1, 1, 1); q[:, 0] = np.abs(q[:, 0])
-    cu = np.stack([np.interp(np.linspace(0, 25, 126), range(26), HORN[0][:, i]) for i in range(3)], 1)
-    ring = np.abs(np.sin(np.linalg.norm(q[:, None] - cu[None], axis=2).argmin(1) / 125 * np.pi * 8 + f[horn] * .5))
-    groove = sst(0, .30, ring); ch[horn] *= (.62 + .38 * groove)[:, None]
+    cu = np.stack([np.interp(np.linspace(0, 42, 169), range(43), HORN[0][:, i]) for i in range(3)], 1)
+    seg = np.concatenate([np.linalg.norm(q[i:i + 50000, None] - cu[None], axis=2).argmin(1) for i in range(0, len(q), 50000)]) / 168 * HORN_RINGS + f[horn] * .10
+    ring = np.abs(seg - np.round(seg))
+    groove = sst(.02, .10, ring); ch[horn] *= (.52 + .48 * groove)[:, None]
     col[horn] = ch[horn]; h[horn] = 1.3 * groove + (.30 * f + .12 * g + .25 * sst(0, .07, e2))[horn]; rough[horn] = .62
-    for nm, c, r in (('mouth', srgb(124, 26, 32), .5), ('tongue', srgb(196, 72, 72), .35), ('nostril', srgb(38, 38, 52), .9), ('socket', srgb(48, 50, 66), .9)):
+    for nm, c, r in (('mouth', srgb(98, 24, 30), .5), ('tongue', srgb(190, 76, 76), .45), ('gum', srgb(206, 138, 126), .45), ('nostril', srgb(44, 42, 58), .9), ('socket', srgb(34, 33, 46), .9)):
         e = is_(nm); col[e] = c * (.85 + .3 * (f[e, None] * .5 + .5)); rough[e] = r; h[e] = f[e] * .2
     e = pt == PARTS.index('tooth'); col[e] = srgb(242, 234, 208) * (.96 + .06 * f[e, None]); rough[e] = .35; h[e] = 0
+
+    q = (p - HEAD_C) / HEAD_S + HEAD_C; q[:, 0] = np.abs(q[:, 0])
+    near = (m == 0) & (pt == 0) & (q[:, 1] < -.42) & (q[:, 2] > .55) & (q[:, 2] < .92)
+    rim = np.zeros(len(p), np.float32)
+    rim[near] = np.maximum(1 - sst(.001, .008, almond(q[near])), .7 * (1 - sst(.001, .006, grin(q[near]))))
+    col = mix(col, srgb(40, 38, 54), .85 * rim)
 
     # glowing runes, slightly engraved
     gl = glyph_mask(p, n) * ((m == 0) & (pt == 0))
@@ -509,19 +667,19 @@ def paint(ob, prims):
     if e.any():
         q = p[e].copy(); side = np.sign(q[:, 0]); q[:, 0] = np.abs(q[:, 0])
         d = q - hs(EYE_C); d /= np.linalg.norm(d, axis=1, keepdims=True)
-        gaze = V(.0, -1, -.05); gaze /= np.linalg.norm(gaze)
-        ang = np.arccos(np.clip(d @ gaze, -1, 1))
-        c = np.tile(srgb(232, 240, 206), (len(q), 1))
-        ir = mix(srgb(150, 226, 120), srgb(38, 128, 74), sst(.22, .56, ang))
-        phi = np.arctan2(d[:, 2] - gaze[2], d[:, 0] - gaze[0])
-        ir *= (.90 + .10 * np.sin(phi * 34))[:, None]
-        c = mix(c, ir, 1 - sst(.555, .585, ang))
-        c = mix(c, srgb(16, 58, 38), sst(.49, .54, ang) * (1 - sst(.57, .60, ang)))
-        c = mix(c, srgb(8, 14, 12), 1 - sst(.25, .28, ang))
-        x = d[:, 0] * side - gaze[0] * side       # glint on the same side of both eyes
-        c = mix(c, srgb(255, 255, 255), 1 - sst(.085, .11, np.hypot(x + .20, d[:, 2] - gaze[2] - .24)))
-        col[e] = c; rough[e] = .12; h[e] = 0; ao[e] = 1
-        emis[e] = .10 * (1 - sst(.55, .59, ang)) * sst(.26, .30, ang)
+        ang = np.arccos(np.clip(d @ GAZE, -1, 1))
+        up_, rt = d[:, 2] - GAZE[2], (d[:, 0] - GAZE[0]) * side
+        c = mix(srgb(236, 248, 212), srgb(178, 210, 150), sst(-.10, .55, up_ + .25 * np.abs(d[:, 0] - GAZE[0])))
+        # iris: deep teal under the lid, bright emerald at the bottom, dark rim
+        ir = mix(srgb(112, 232, 146), srgb(12, 98, 78), sst(-.34, .24, up_))
+        ir = mix(ir, srgb(172, 246, 176), .55 * sst(.30, .335, ang) * (1 - sst(.34, .38, ang)) * sst(.10, -.25, up_))
+        ir = mix(ir, srgb(8, 74, 54), sst(.385, .435, ang))
+        c = mix(c, ir, 1 - sst(.440, .462, ang))
+        c = mix(c, srgb(8, 20, 20), 1 - sst(.262, .290, ang))
+        c = mix(c, srgb(222, 255, 246), 1 - sst(.060, .082, np.hypot(rt + .165, up_ - .115)))
+        c = mix(c, srgb(120, 236, 190), .55 * (1 - sst(.030, .055, np.hypot(rt - .17, up_ + .20))))
+        col[e] = c; rough[e] = .12; h[e] = 0; ao[e] = .35 + .65 * ao[e]
+        emis[e] = 0; eye_light = (e, c)
 
     def full(v, fill):
         o = np.full((SIZE, SIZE) + v.shape[1:], fill, np.float32); o[mask] = v
@@ -537,7 +695,9 @@ def paint(ob, prims):
     nm = np.stack([nx, ny, np.ones_like(nx)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True)
     A = full(col * (.45 + .55 * ao)[:, None], .35)
     O = np.stack([full(ao, 1.), full(np.clip(rough, .05, 1), .8), np.zeros((SIZE, SIZE), np.float32)], -1)
-    E = full(emis, 0.)[..., None] * srgb(66, 255, 150)
+    glow = emis[:, None] * srgb(66, 255, 150)
+    glow[eye_light[0]] = eye_light[1] * .16           # faintly self-lit so his eyes read in the dark
+    E = full(glow, 0.)
     up = lambda x: x[::-1]        # UV origin is bottom-left, PNG is top-left
     for nm_, im in (('albedo', A), ('normal', nm * .5 + .5), ('orm', O), ('emission', E)):
         bl.save_png(f'{bl.TEX}/rokko_{nm_}.png', up(im))
@@ -763,13 +923,13 @@ CLIPS = [('idle', 96, idle, 1), ('walk', 26, walk, 1), ('run', 15, run, 1), ('ch
 
 # =============================================================== petrified elders
 STATUES = {
-    'sentinel': {'loc': {'hips': (0, .06, -.10)}, 'scale': {'head': .64},
+    'sentinel': {'loc': {'hips': (0, .06, -.10)}, 'scale': {'head': .58},
                  'rot': {'hips': (-34, 0, 0), 'chest': (-14, 0, 0), 'neck': (18, 0, 0), 'head': (34, 0, 0), 'wing1': (14, -16, 0), 'wfa': (0, 26, 0), 'wfb': (0, 14, 0)},
                  'ik': {'arm': ((.27, -.20, .20), (0, 0, 8)), 'leg': (tuple(AK + Vector((.03, -.02, 0))), (0, 0, 18))}},
-    'roar': {'loc': {'hips': (0, .04, .06)}, 'scale': {'head': .64},
+    'roar': {'loc': {'hips': (0, .04, .06)}, 'scale': {'head': .58},
              'rot': {'hips': (-52, 0, 0), 'spine': (-8, 0, 0), 'chest': (-8, 0, 12), 'neck': (22, 0, 0), 'head': (22, 0, 14), 'wing1': (6, 26, 0), 'wing2': (0, 14, 0), 'wfa': (0, -34, 0), 'wfb': (0, -16, 0)},
-             'ik': {'arm.L': ((.44, -.26, 1.16), (-120, 0, 0)), 'arm.R': ((-.52, -.22, .62), (-40, 20, 0)), 'leg': (tuple(AK + Vector((.04, 0, 0))), (0, 0, 14))}},
-    'shield': {'loc': {'hips': (0, .04, -.10)}, 'scale': {'head': .64},
+             'ik': {'arm.L': ((.74, -.12, 1.20), (-120, 18, 0)), 'arm.R': ((-.52, -.22, .62), (-40, 20, 0)), 'leg': (tuple(AK + Vector((.04, 0, 0))), (0, 0, 14))}},
+    'shield': {'loc': {'hips': (0, .04, -.10)}, 'scale': {'head': .58},
                'rot': {'hips': (-6, 0, 0), 'chest': (10, 0, -8), 'neck': (14, 0, 0), 'head': (20, 0, -18), 'wing1': (34, 20, -26), 'wing2': (16, 8, 0), 'wfa': (12, 10, 0)},
                'ik': {'arm.L': ((.20, -.52, .86), (-95, 0, -30)), 'arm.R': ((-.38, -.25, .20), (0, 0, 0)), 'leg': PLANT['leg']}},
 }
@@ -849,6 +1009,13 @@ def main():
         cam = setup_render()
         if '--poses' not in ARGV: shot(cam, out + '_front.png', (-.5, -3.6, 1.0))
         if '--poses' not in ARGV: shot(cam, out + '_back.png', (.7, 3.6, 1.7))
+        if '--face' in ARGV:        # close-ups for comparing with docs/rokko_reference.png
+            bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1000, 800
+            cam.data.lens = 60
+            shot(cam, out + '_ref.png', (.95, -3.55, .95), (.02, 0, .70))
+            cam.data.lens = 85
+            shot(cam, out + '_face.png', (.55, -2.6, .98), (0, -.35, .80))
+            shot(cam, out + '_side.png', (2.3, -1.2, 1.0), (0, -.35, .80))
         if '--poses' in ARGV:
             for name, u in (('run', .1), ('run', .6), ('charge', .3), ('jump', .3), ('glide', .2), ('pound', .45), ('pound', .9), ('cheer', .5)):
                 apply_pose(rig, dict((c[0], c[2]) for c in CLIPS)[name](u))
