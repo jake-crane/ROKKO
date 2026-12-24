@@ -13,6 +13,7 @@ config_version=5
 config/name="ROKKO"
 run/main_scene="res://scenes/home_world.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://assets/icon.png"
 boot_splash/bg_color=Color(0.02, 0.025, 0.04, 1)
 boot_splash/show_image=false
 
