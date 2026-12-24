@@ -4,7 +4,7 @@ extends Node3D
 
 @export var mouse_sensitivity := 0.0024
 @export var stick_speed := 2.8
-@export var distance := 5.4
+@export var distance := 7.2
 @export var height := 1.35
 @export var min_pitch := -1.25
 @export var max_pitch := 0.55

@@ -159,7 +159,7 @@ func build_player() -> void:
 	rig.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add(p, rig, "CameraRig")
 	var arm := SpringArm3D.new()
-	arm.shape = sphere(0.28); arm.collision_mask = 1 | 16; arm.spring_length = 5.4; arm.margin = 0.05
+	arm.shape = sphere(0.28); arm.collision_mask = 1 | 16; arm.spring_length = 7.2; arm.margin = 0.05
 	add(rig, arm, "Arm")
 	var cam := Camera3D.new(); cam.current = true; cam.fov = 66; cam.near = 0.08; cam.far = 400
 	add(arm, cam, "Camera")
